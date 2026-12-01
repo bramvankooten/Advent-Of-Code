@@ -14,7 +14,7 @@ dotnet run -c Release --project Years/Y2025 -- bench 1
 dotnet run -c Release --project Years/Y2025 -- bench all
 ```
 
-`run all` runs both parts of every implemented day in that year's project, in day order. It reports missing inputs or solver errors and exits with a failure status, while continuing to the next day. `test` checks all available sample answers; pass a day number to limit it. Missing expected answers are reported as `SKIP`, and the command fails if nothing was checked or an answer differs. `bench all` runs BenchmarkDotNet for both parts of every implemented day and shows the day in the results. It requires an input file for every implemented day. Use `-c Release`; a full benchmark run can take several minutes.
+`run all` runs both parts of every implemented day in that year's project, in day order. It reports missing inputs or solver errors and exits with a failure status, while continuing to the next day. `test` checks all available sample answers; pass a day number to limit it. Missing expected answers are reported as `SKIP`, and the command fails if nothing was checked or an answer differs. `bench all` runs BenchmarkDotNet for both parts of every implemented day and labels each result's Method as `year-day-part` (for example, `2026-01-1`). It requires an input file for every implemented day. Use `-c Release`; a full benchmark run can take several minutes.
 
 ## Add a day
 

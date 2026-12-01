@@ -1,5 +1,8 @@
 using System.Reflection;
 using BenchmarkDotNet.Attributes;
+using BenchmarkDotNet.Columns;
+using BenchmarkDotNet.Configs;
+using BenchmarkDotNet.Reports;
 using BenchmarkDotNet.Running;
 
 var puzzles = Assembly.GetExecutingAssembly().GetTypes()
@@ -110,7 +113,11 @@ static void RunBenchmarks(IPuzzle[] selected, bool sample)
     Environment.SetEnvironmentVariable("AOC_DAYS", string.Join(',', selected.Select(p => p.Day)));
     Environment.SetEnvironmentVariable("AOC_ROOT", Directory.GetCurrentDirectory());
     Environment.SetEnvironmentVariable("AOC_SAMPLE", sample ? "1" : "0");
-    var summary = BenchmarkRunner.Run<PuzzleBenchmarks>();
+    var config = ManualConfig.Create(DefaultConfig.Instance)
+        .AddColumn(new PuzzleMethodColumn())
+        .HideColumns(TargetMethodColumn.Method)
+        .HideColumns(nameof(PuzzleBenchmarks.Day));
+    var summary = BenchmarkRunner.Run<PuzzleBenchmarks>(config);
     RemoveMarkdownRowEmphasis(Path.Combine(summary.ResultsDirectoryPath, $"{nameof(PuzzleBenchmarks)}-report-github.md"));
     if (summary.Reports.Count() != selected.Length * 2 || summary.Reports.Any(report => report.ResultStatistics is null))
         Environment.ExitCode = 1;
@@ -188,4 +195,32 @@ public class PuzzleBenchmarks
 
     [Benchmark] public string Part1() => _puzzle.Part1(_input);
     [Benchmark] public string Part2() => _puzzle.Part2(_input);
+}
+
+public sealed class PuzzleMethodColumn : IColumn
+{
+    public string Id => nameof(PuzzleMethodColumn);
+    public string ColumnName => "Method";
+    public string Legend => "Year, day, and part";
+    public bool AlwaysShow => true;
+    public ColumnCategory Category => ColumnCategory.Job;
+    public int PriorityInCategory => 0;
+    public bool IsNumeric => false;
+    public UnitType UnitType => UnitType.Dimensionless;
+
+    public bool IsDefault(Summary summary, BenchmarkCase benchmarkCase) => false;
+    public bool IsAvailable(Summary summary) => true;
+    public string GetValue(Summary summary, BenchmarkCase benchmarkCase)
+    {
+        var year = int.Parse(Environment.GetEnvironmentVariable("AOC_YEAR")!);
+        var day = (int)benchmarkCase.Parameters[nameof(PuzzleBenchmarks.Day)]!;
+        var part = benchmarkCase.Descriptor.WorkloadMethod.Name switch
+        {
+            nameof(PuzzleBenchmarks.Part1) => 1,
+            nameof(PuzzleBenchmarks.Part2) => 2,
+            _ => throw new InvalidOperationException("Unknown puzzle part")
+        };
+        return $"{year}-{day:00}-{part}";
+    }
+    public string GetValue(Summary summary, BenchmarkCase benchmarkCase, SummaryStyle style) => GetValue(summary, benchmarkCase);
 }
