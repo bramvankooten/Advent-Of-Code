@@ -12,13 +12,12 @@ var puzzles = Assembly.GetExecutingAssembly().GetTypes()
 
 if (args.Length == 0 || args[0] is "help" or "--help")
 {
-    Console.WriteLine("Usage: dotnet run --project Years/Y2025 -- <list|run|test|bench> [day|all] [sample|input]");
+    Console.WriteLine("Usage: dotnet run --project Years/Y2025 -- <list|run|bench> [day|all]");
     Console.WriteLine("  list                 Show implemented days in this year");
-    Console.WriteLine("  run all [sample]     Run every implemented day (default: input)");
-    Console.WriteLine("  run DAY [sample]     Run one day");
-    Console.WriteLine("  test [DAY]           Check all sample answers, or one day");
-    Console.WriteLine("  bench all [sample]   Benchmark every implemented day in Release mode");
-    Console.WriteLine("  bench DAY [sample]   Benchmark one day in Release mode");
+    Console.WriteLine("  run all              Run every implemented day");
+    Console.WriteLine("  run DAY              Run one day");
+    Console.WriteLine("  bench all            Benchmark every implemented day in Release mode");
+    Console.WriteLine("  bench DAY            Benchmark one day in Release mode");
     return;
 }
 
@@ -31,57 +30,22 @@ if (args[0] == "list")
     return;
 }
 
-if (args[0] == "test")
-{
-    if (args.Length > 2 || (args.Length == 2 && !int.TryParse(args[1], out _)))
-    { Console.Error.WriteLine("Invalid day."); Environment.ExitCode = 1; return; }
-    var selected = puzzles.Values.Where(p => args.Length == 1 || p.Day == int.Parse(args[1])).ToArray();
-    if (selected.Length == 0) { Console.Error.WriteLine("No matching puzzles."); Environment.ExitCode = 1; return; }
-    var failed = 0;
-    var checkedParts = 0;
-    foreach (var puzzle in selected.OrderBy(p => p.Year).ThenBy(p => p.Day))
-    {
-        var path = InputPath(puzzle.Year, puzzle.Day, true);
-        if (!File.Exists(path)) { Console.WriteLine($"SKIP {puzzle.Year} day {puzzle.Day:00}: no sample input"); continue; }
-        var input = File.ReadAllText(path);
-        foreach (var (part, solve) in new (int, Func<string, string>)[] { (1, puzzle.Part1), (2, puzzle.Part2) })
-        {
-            var expectedPath = Path.ChangeExtension(path, $"part{part}.txt");
-            if (!File.Exists(expectedPath)) { Console.WriteLine($"SKIP {puzzle.Year} day {puzzle.Day:00} part {part}: no expected answer"); continue; }
-            checkedParts++;
-            try
-            {
-                var actual = solve(input).Trim();
-                var expected = File.ReadAllText(expectedPath).Trim();
-                if (actual == expected) Console.WriteLine($"PASS {puzzle.Year} day {puzzle.Day:00} part {part}");
-                else { Console.WriteLine($"FAIL {puzzle.Year} day {puzzle.Day:00} part {part}: expected {expected}, got {actual}"); failed++; }
-            }
-            catch (Exception exception) { Console.WriteLine($"FAIL {puzzle.Year} day {puzzle.Day:00} part {part}: {exception.Message}"); failed++; }
-        }
-    }
-    Console.WriteLine($"{checkedParts - failed}/{checkedParts} checks passed");
-    if (failed > 0 || checkedParts == 0) Environment.ExitCode = 1;
-    return;
-}
-
-if (args[0] is not ("run" or "bench") || args.Length is < 2 or > 3 ||
-    (args.Length == 3 && args[2] is not ("sample" or "input")))
+if (args[0] is not ("run" or "bench") || args.Length != 2)
 {
     Console.Error.WriteLine("Invalid arguments. Run with --help for usage.");
     Environment.ExitCode = 1;
     return;
 }
-var sample = args.Length == 3 && args[2] == "sample";
 if (args[0] == "run" && args[1] == "all")
 {
     if (puzzles.Count == 0) { Console.Error.WriteLine("No implemented days."); Environment.ExitCode = 1; return; }
     foreach (var puzzle in puzzles.Values.OrderBy(p => p.Year).ThenBy(p => p.Day))
-        RunPuzzle(puzzle, sample);
+        RunPuzzle(puzzle);
     return;
 }
 if (args[0] == "bench" && args[1] == "all")
 {
-    RunBenchmarks(puzzles.Values.OrderBy(p => p.Day).ToArray(), sample);
+    RunBenchmarks(puzzles.Values.OrderBy(p => p.Day).ToArray());
     return;
 }
 if (!int.TryParse(args[1], out var day) || !puzzles.Values.Any(p => p.Day == day))
@@ -91,19 +55,19 @@ if (!int.TryParse(args[1], out var day) || !puzzles.Values.Any(p => p.Day == day
 var selectedPuzzle = puzzles.Values.Single(p => p.Day == day);
 if (args[0] == "run")
 {
-    RunPuzzle(selectedPuzzle, sample);
+    RunPuzzle(selectedPuzzle);
 }
 else
 {
-    RunBenchmarks([selectedPuzzle], sample);
+    RunBenchmarks([selectedPuzzle]);
 }
 
-static void RunBenchmarks(IPuzzle[] selected, bool sample)
+static void RunBenchmarks(IPuzzle[] selected)
 {
     if (selected.Length == 0) { Console.Error.WriteLine("No implemented days."); Environment.ExitCode = 1; return; }
     foreach (var puzzle in selected)
     {
-        var path = InputPath(puzzle.Year, puzzle.Day, sample);
+        var path = InputPath(puzzle.Year, puzzle.Day);
         if (File.Exists(path)) continue;
         Console.Error.WriteLine($"Input not found: {path}");
         Environment.ExitCode = 1;
@@ -112,7 +76,6 @@ static void RunBenchmarks(IPuzzle[] selected, bool sample)
     Environment.SetEnvironmentVariable("AOC_YEAR", selected[0].Year.ToString());
     Environment.SetEnvironmentVariable("AOC_DAYS", string.Join(',', selected.Select(p => p.Day)));
     Environment.SetEnvironmentVariable("AOC_ROOT", Directory.GetCurrentDirectory());
-    Environment.SetEnvironmentVariable("AOC_SAMPLE", sample ? "1" : "0");
     var config = ManualConfig.Create(DefaultConfig.Instance)
         .AddColumn(new PuzzleMethodColumn())
         .HideColumns(TargetMethodColumn.Method)
@@ -132,9 +95,9 @@ static void RemoveMarkdownRowEmphasis(string reportPath)
     File.WriteAllLines(reportPath, lines);
 }
 
-static void RunPuzzle(IPuzzle puzzle, bool sample)
+static void RunPuzzle(IPuzzle puzzle)
 {
-    var path = InputPath(puzzle.Year, puzzle.Day, sample);
+    var path = InputPath(puzzle.Year, puzzle.Day);
     if (!File.Exists(path))
     {
         Console.Error.WriteLine($"{puzzle.Year} day {puzzle.Day:00}: input not found: {path}");
@@ -155,9 +118,9 @@ static void RunPuzzle(IPuzzle puzzle, bool sample)
     }
 }
 
-static string InputPath(int year, int day, bool sample)
+static string InputPath(int year, int day)
 {
-    return Path.Combine("Years", $"Y{year}", "Inputs", $"day{day:00}", sample ? "sample.txt" : "input.txt");
+    return Path.Combine("Years", $"Y{year}", "Inputs", $"day{day:00}.txt");
 }
 
 public interface IPuzzle
@@ -189,8 +152,7 @@ public class PuzzleBenchmarks
             .Select(type => (IPuzzle)Activator.CreateInstance(type)!)
             .Single(puzzle => puzzle.Year == year && puzzle.Day == Day);
         var root = Environment.GetEnvironmentVariable("AOC_ROOT")!;
-        var file = Environment.GetEnvironmentVariable("AOC_SAMPLE") == "1" ? "sample.txt" : "input.txt";
-        _input = File.ReadAllText(Path.Combine(root, "Years", $"Y{year}", "Inputs", $"day{Day:00}", file));
+        _input = File.ReadAllText(Path.Combine(root, "Years", $"Y{year}", "Inputs", $"day{Day:00}.txt"));
     }
 
     [Benchmark] public string Part1() => _puzzle.Part1(_input);
