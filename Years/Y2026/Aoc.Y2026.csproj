@@ -10,4 +10,7 @@
     <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
     <Compile Include="../../Shared/Program.cs" Link="Program.cs" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Aoc.Helpers\Aoc.Helpers.csproj" />
+  </ItemGroup>
 </Project>

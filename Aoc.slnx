@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="Years/Y2025/Aoc.Y2025.csproj" />
+  <Project Path="Aoc.Helpers/Aoc.Helpers.csproj" />
   <Project Path="Years/Y2025.Tests/Aoc.Y2025.Tests.csproj" />
   <Project Path="Years/Y2026/Aoc.Y2026.csproj" />
   <Project Path="Years/Y2026.Tests/Aoc.Y2026.Tests.csproj" />
