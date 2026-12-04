@@ -41,4 +41,10 @@ public sealed class Input
 
         return grid;
     }
+
+    public static List<string> StringList(string input)
+    {
+        return input.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .ToList();
+    }
 }

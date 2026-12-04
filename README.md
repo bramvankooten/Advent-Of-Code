@@ -1,6 +1,6 @@
 # Advent of Code in C#
 
-Each year has its own .NET project under `Years/` and an NUnit test project beside it. The 2025 and 2026 projects are already set up. The year projects link the runner in `Shared/`, so the commands stay the same without copying runner code. Open `Aoc.slnx` to see all projects together. Requires the .NET 10 SDK; NuGet restores dependencies on the first build.
+Each year has its own .NET project under `Years/` and an NUnit test project beside it. The 2025 and 2026 projects are already set up. The year projects link the runner in `Shared/`, so the commands stay the same without copying runner code. Open `Aoc.slnx` to see all projects together. Requires the .NET 11 SDK; NuGet restores dependencies on the first build.
 
 Run these commands from the repository root:
 

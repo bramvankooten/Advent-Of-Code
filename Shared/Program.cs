@@ -77,8 +77,13 @@ static void RunBenchmarks(IPuzzle[] selected)
     Environment.SetEnvironmentVariable("AOC_DAYS", string.Join(',', selected.Select(p => p.Day)));
     Environment.SetEnvironmentVariable("AOC_ROOT", Directory.GetCurrentDirectory());
     var config = ManualConfig.Create(DefaultConfig.Instance)
-        .AddColumn(new PuzzleMethodColumn())
+        .AddColumn(new PuzzleMethodColumn(),
+            new AdaptiveTimeColumn(StatisticColumn.Mean),
+            new AdaptiveTimeColumn(StatisticColumn.Error),
+            new AdaptiveTimeColumn(StatisticColumn.StdDev),
+            new AdaptiveTimeColumn(StatisticColumn.Median))
         .HideColumns(TargetMethodColumn.Method)
+        .HideColumns(StatisticColumn.Mean, StatisticColumn.Error, StatisticColumn.StdDev, StatisticColumn.Median)
         .HideColumns(nameof(PuzzleBenchmarks.Day));
     var summary = BenchmarkRunner.Run<PuzzleBenchmarks>(config);
     RemoveMarkdownRowEmphasis(Path.Combine(summary.ResultsDirectoryPath, $"{nameof(PuzzleBenchmarks)}-report-github.md"));
@@ -185,4 +190,22 @@ public sealed class PuzzleMethodColumn : IColumn
         return $"{year}-{day:00}-{part}";
     }
     public string GetValue(Summary summary, BenchmarkCase benchmarkCase, SummaryStyle style) => GetValue(summary, benchmarkCase);
+}
+
+public sealed class AdaptiveTimeColumn(IColumn statistic) : IColumn
+{
+    public string Id => $"{nameof(AdaptiveTimeColumn)}.{statistic.ColumnName}";
+    public string ColumnName => statistic.ColumnName;
+    public string Legend => statistic.Legend;
+    public bool AlwaysShow => statistic.AlwaysShow;
+    public ColumnCategory Category => statistic.Category;
+    public int PriorityInCategory => statistic.PriorityInCategory;
+    public bool IsNumeric => statistic.IsNumeric;
+    public UnitType UnitType => UnitType.Dimensionless;
+
+    public bool IsDefault(Summary summary, BenchmarkCase benchmarkCase) => statistic.IsDefault(summary, benchmarkCase);
+    public bool IsAvailable(Summary summary) => statistic.IsAvailable(summary);
+    public string GetValue(Summary summary, BenchmarkCase benchmarkCase) => statistic.GetValue(summary, benchmarkCase);
+    public string GetValue(Summary summary, BenchmarkCase benchmarkCase, SummaryStyle style) =>
+        statistic.GetValue(summary, benchmarkCase, SummaryStyle.Default.WithCultureInfo(style.CultureInfo));
 }
